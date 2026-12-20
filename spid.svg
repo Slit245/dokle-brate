@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#0c4a6e"/>
+    </linearGradient>
+    <linearGradient id="hull" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#dbeafe"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" fill="url(#bg)"/>
+  <!-- Sea waves & white wake spray -->
+  <path d="M8 82 Q24 74 42 81 T78 81 T112 78 L112 104 L8 104 Z" fill="#0369a1" opacity="0.45"/>
+  <path d="M12 80 Q28 73 46 79 T86 77 T112 73" fill="none" stroke="#e0f2fe" stroke-width="4" stroke-linecap="round" opacity="0.85"/>
+  <path d="M16 88 Q36 83 56 88 T98 86" fill="none" stroke="#bae6fd" stroke-width="2.5" stroke-linecap="round" opacity="0.65"/>
+  <!-- Speedboat (Gliser) -->
+  <g transform="rotate(-7 60 62)">
+    <!-- Windshield -->
+    <path d="M44 52 L58 38 L78 44 L70 54 Z" fill="#0f172a"/>
+    <path d="M58 41 L69 44 L63 51 L51 50 Z" fill="#38bdf8" opacity="0.5"/>
+    <!-- Sleek white hull -->
+    <path d="M18 62 L52 50 L102 52 C105 52 105 56 101 59 L86 72 L24 72 Z" fill="url(#hull)" stroke="#0f172a" stroke-width="2.2" stroke-linejoin="round"/>
+    <!-- Navy racing stripe -->
+    <path d="M22 65 L94 58 L88 65 L24 69 Z" fill="#1d4ed8"/>
+    <path d="M26 62 L90 55" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+</svg>

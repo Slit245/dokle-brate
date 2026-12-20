@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#161f2c">
+    <meta name="description" content="Dalmatinska kviz-igra putovanja prema AK Sukoišan inspirirana igrom dokle.eu.">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Dokle, brate?">
+    <title>Dokle, brate? – Dalmacija edition!</title>
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/png" href="icon-192.png" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@700;800;900&family=Inter:wght@500;600;700;800&display=swap" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- Full-viewport live mapa -->
+<div class="map-stage" id="map-container">
+    <div id="map"></div>
+</div>
+
+<!-- Plutajuće zaglavlje -->
+<header class="top-bar">
+    <div class="header-left">
+        <div class="logo-badge" onclick="vratiSeNaPocetak()">Dokle, brate?</div>
+        <div class="day-counter" id="day-counter">#1</div>
+    </div>
+    <div class="header-right">
+        <div class="hs-badge" id="hs-display">
+            <svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            <span id="hs-val">-</span>
+        </div>
+        <button class="icon-btn" id="btn-stats" onclick="otvoriStatistiku()" title="Tvoja statistika" aria-label="Tvoja statistika">
+            <svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+        </button>
+        <div class="route-select">
+            <button class="route-btn" id="route-btn" onclick="toggleRouteMenu(event)">
+                <svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span id="route-name-short">Žrnovnica → Sukoišan</span>
+                <svg class="ui-ic caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="route-menu" id="route-menu"></div>
+        </div>
+    </div>
+</header>
+
+<!-- HUD tijekom igre (lijevo trenutna stanica, desno zeleni putokaz cilja) -->
+<div class="map-hud-top" id="map-hud-top">
+    <div class="info-pill">
+        <strong id="current-stop">Žrnovnica</strong>
+        <span id="traveled-km">0.0 km od starta</span>
+    </div>
+    <div class="hud-right-stack">
+        <div class="green-sign-mini" id="highway-sign">
+            <div class="sign-row"><span id="end-name">AK Sukoišan</span><strong id="remaining-km">11.5 km</strong></div>
+        </div>
+        <div class="streak-badge" id="streak-indicator">Niz x3!</div>
+    </div>
+</div>
+
+<!-- Obavijest pri prolasku kroz stanicu (po uzoru na dokle.eu) -->
+<div class="station-toast" id="station-toast" aria-live="polite">
+    <div class="station-toast-kicker" id="station-toast-kicker">STIGAO SI</div>
+    <strong id="station-toast-name">Stobreč</strong>
+    <p id="station-toast-msg">...</p>
+</div>
+
+<!-- Početni zaslon preko svijetle karte -->
+<div id="splash-screen">
+    <div class="splash-card">
+        <div class="subtitle" id="splash-subtitle">Žrnovnica → AK Sukoišan</div>
+        <div class="logo-main">Dokle, brate?</div>
+        <div class="rules-text">
+            8 pitanja, 25 sekundi za svako. Što je tvoj odgovor rjeđi, to brži prijevoz do Sukoišana.
+        </div>
+
+        <div class="mode-switch">
+            <button class="mode-tab active" id="tab-daily" onclick="odaberiMod('daily')">
+                <svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                Dnevni izazov
+            </button>
+            <button class="mode-tab" id="tab-free" onclick="odaberiMod('free')">
+                <svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></svg>
+                Slobodna igra
+            </button>
+        </div>
+        <div class="daily-done-note" id="daily-done-note">Današnji izazov je već odigran!</div>
+
+        <button class="start-btn" id="start-btn" onclick="pokreniIgru()">Kreni iz Žrnovnice</button>
+
+        <div class="legend-container" id="legend-container"></div>
+
+        <div class="splash-meta-row">
+            <div class="style-switch" aria-label="Izgled karte">
+                <button class="style-opt" onclick="promijeniStilKarte(0)">
+                    <svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                    Reljef
+                </button>
+                <button class="style-opt" onclick="promijeniStilKarte(1)">
+                    <svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                    Tamna
+                </button>
+                <button class="style-opt" onclick="promijeniStilKarte(2)">
+                    <svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                    Satelit
+                </button>
+            </div>
+            <div class="road-status" id="road-status">
+                <span class="status-dot ok" id="road-dot"></span>
+                <span id="road-status-text">Stanje na cestama: bez gužve</span>
+            </div>
+        </div>
+
+        <details class="splash-details">
+            <summary>Pravila igre</summary>
+            <div class="details-body">
+                8 pitanja po partiji, <strong>25 sekundi</strong> za svako. Dnevni izazov bira 8 modernih i lokalnih kategorija cijeli dan, a Slobodna igra miješa cijelu bazu od 58 kategorija. Što je tvoj točan odgovor rjeđi, to brže napreduješ — od Pješke do Krešine Hayabuse. 3+ točna zaredom donose bonus za niz, odgovor u prvih 7 s brzinski bonus, jednom po partiji imaš <strong>Pomoć (-3s)</strong>, a netočan odgovor skida 2 sekunde.
+            </div>
+        </details>
+    </div>
+</div>
+
+<!-- Donji plutajući dock za igru (bez scrollbara na stranici) -->
+<div class="game-dock" id="game-dock">
+    <div class="dock-toolbar">
+        <div class="mode-pill" id="mode-pill">Dnevni izazov</div>
+        <div class="map-controls" id="map-controls" style="display: none;">
+            <button class="map-btn active" id="btn-follow" onclick="postaviKameru(true)">
+                <svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4"/><path d="M12 18v4"/><path d="M2 12h4"/><path d="M18 12h4"/></svg>
+                Prati
+            </button>
+            <button class="map-btn" id="btn-full" onclick="postaviKameru(false)">
+                <svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
+                Ruta
+            </button>
+            <button class="map-btn active" id="btn-sound" onclick="toggleZvuk()" title="Zvuk" aria-label="Zvuk">
+                <svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="progress-wrap" id="progress-wrap">
+        <div class="progress-container">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+        <div class="progress-meta">
+            <span id="next-stop-label">Sljedeća stanica: —</span>
+            <span id="progress-pct">0%</span>
+        </div>
+    </div>
+
+    <div class="quiz-card" id="quiz-box">
+        <div class="quiz-header">
+            <div class="category-label" id="q-category">Općenito</div>
+            <div class="question-counter" id="q-counter">Pitanje 1 / 8</div>
+            <div class="timer-badge" id="timer">
+                <svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg>
+                <span id="timer-sec">25s</span>
+            </div>
+        </div>
+        <div class="timer-bar-wrap">
+            <div class="timer-bar-fill" id="timer-bar-fill"></div>
+        </div>
+        <div class="question-text" id="q-text">Učitavanje...</div>
+        <input type="text" id="answer-input" placeholder="Upiši odgovor..." autocomplete="off">
+        <div class="hint-msg" id="hint-msg"></div>
+        <div class="btn-group">
+            <button class="submit-btn" onclick="provjeriOdgovor()">Pošalji</button>
+            <button class="hint-btn" id="btn-hint" onclick="koristiPomoc()" title="Otkrij prvo slovo jednog odgovora (-3s, jednom po partiji)">
+                <svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+                Pomoć
+            </button>
+            <button class="skip-btn" onclick="preskociPitanje()">Preskoči</button>
+        </div>
+        <div class="feedback" id="feedback-msg"></div>
+    </div>
+
+    <div class="fact-card" id="fact-box">
+        <div class="fact-top">
+            <div class="fact-title">Zanimljivost</div>
+            <div class="fact-answer-pill" id="fact-answer-pill"></div>
+        </div>
+        <div class="event-banner" id="event-banner" style="display: none;"></div>
+        <div class="fact-text" id="fact-text">...</div>
+        <div class="transport-badge">
+            <div class="transport-icon" id="transport-icon"></div>
+            <div class="transport-info">
+                <strong id="transport-name">Pješke</strong>
+                <span id="transport-km">+0.4 km</span>
+                <div class="rarity-line" id="rarity-line"></div>
+            </div>
+        </div>
+        <button class="next-btn" id="next-btn" onclick="sljedecePitanje()">Dalje →</button>
+    </div>
+
+    <div class="result-board" id="end-board">
+        <div class="result-header">
+            <div>
+                <div class="result-tag" id="result-mode-tag">Dnevni izazov</div>
+                <h2 id="final-location">Kraj rute</h2>
+            </div>
+            <div class="result-km-box">
+                <strong id="final-km">0.0 km</strong>
+                <span id="final-pct">0% rute</span>
+            </div>
+        </div>
+        <div class="comment" id="final-comment">...</div>
+        <div class="transport-strip" id="emoji-strip"></div>
+        <div class="history-list" id="history-list"></div>
+        <div class="next-daily-timer" id="next-daily-timer"></div>
+        <div class="action-buttons">
+            <button class="share-btn" id="btn-copy-res" onclick="kopirajRezultat()">
+                <svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                Kopiraj
+            </button>
+            <button class="image-btn" id="btn-save-img" onclick="spremiRezultatSliku()">
+                <svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                Slika
+            </button>
+            <button class="freeplay-btn" id="btn-switch-free" onclick="pokreniSlobodnuIgru()">Slobodna</button>
+            <button class="restart-btn" onclick="vratiSeNaPocetak()">Početna</button>
+        </div>
+    </div>
+</div>
+
+<!-- Fuzzy match modal -->
+<div class="fuzzy-modal" id="fuzzy-modal">
+    <div class="fuzzy-box">
+        <h3>Jesi li mislio...</h3>
+        <p id="fuzzy-text">...</p>
+        <div class="fuzzy-btns">
+            <button class="fuzzy-yes" onclick="fuzzyPotvrdi(true)">Da, to je to!</button>
+            <button class="fuzzy-no" onclick="fuzzyPotvrdi(false)">Ne, pokušaj ponovno</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal za osobnu statistiku -->
+<div class="stats-modal" id="stats-modal" onclick="zatvoriStatistiku(event)">
+    <div class="stats-box" onclick="event.stopPropagation()">
+        <div class="stats-header">
+            <h3>Tvoja statistika</h3>
+            <button class="stats-close" onclick="zatvoriStatistiku()" aria-label="Zatvori">
+                <svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-tile">
+                <strong id="stat-played">0</strong>
+                <span>Partija</span>
+            </div>
+            <div class="stat-tile">
+                <strong id="stat-streak">0</strong>
+                <span>Dnevni niz</span>
+            </div>
+            <div class="stat-tile">
+                <strong id="stat-goals">0</strong>
+                <span>Dolazaka na cilj</span>
+            </div>
+            <div class="stat-tile">
+                <strong id="stat-avg">0%</strong>
+                <span>Prosjek rute</span>
+            </div>
+        </div>
+        <div class="stats-subline" id="stat-best-streak">Najbolji dnevni niz: 0 dana</div>
+        <div class="stats-section-title" id="stats-routes-title">Osvojene rute (0 / 5)</div>
+        <div class="stats-routes" id="stats-routes"></div>
+        <div class="stats-section-title">Najčešći prijevozi</div>
+        <div class="stats-bars" id="stats-bars"></div>
+        <div class="stats-footer">
+            <button class="stats-reset-btn" onclick="resetirajStatistiku()">Resetiraj statistiku</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

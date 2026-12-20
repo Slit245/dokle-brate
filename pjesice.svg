@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="shoe" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e2e8f0"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" fill="url(#bg)"/>
+  <ellipse cx="62" cy="91" rx="38" ry="7" fill="#000" opacity="0.22"/>
+  <!-- Stylized walking/running sneaker -->
+  <g transform="translate(14,24)">
+    <path d="M12 48 C10 34 17 20 28 18 L36 18 C40 27 49 32 58 32 L76 36 C86 38 92 44 92 52 L92 58 C92 61 89 63 85 63 L16 63 C12 63 10 59 12 48 Z" fill="url(#shoe)"/>
+    <!-- Accent stripe -->
+    <path d="M35 30 L52 50 L62 50 L44 30 Z" fill="#147a3e"/>
+    <path d="M47 31 L63 50 L70 50 L54 32 Z" fill="#f5c518"/>
+    <!-- Heel collar -->
+    <path d="M16 26 C19 19 25 18 30 18 L34 25 C28 28 21 29 16 26 Z" fill="#1e293b"/>
+    <!-- Laces -->
+    <line x1="42" y1="24" x2="50" y2="21" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+    <line x1="48" y1="29" x2="56" y2="26" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+    <line x1="55" y1="33" x2="63" y2="30" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+    <!-- Sole -->
+    <path d="M11 54 L92 54 L92 59 C92 62 89 64 85 64 L16 64 C12 64 10 61 11 54 Z" fill="#1e293b"/>
+    <path d="M13 56 L90 56" stroke="#f5c518" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+</svg>
